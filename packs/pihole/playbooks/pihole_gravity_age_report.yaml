@@ -1,0 +1,49 @@
+# How stale the blocklist is. The read-only companion to Ultron's own
+# pihole_update_gravity - that one does the update, this one answers
+# whether it is needed, and deliberately does not trigger it.
+#
+# Reads gravity.db's mtime rather than asking Pi-hole, so it works on
+# v5 and v6 alike and needs no API credential.
+name: pihole_gravity_age_report
+category: diagnostic
+tier: 0
+tags: [pihole, blocklist]
+trigger: manual_only
+requires: [pihole]
+description: >-
+  Reports when Pi-hole's gravity blocklist database was last rebuilt,
+  how many domains it holds, and how many blocklist sources are
+  configured. Read-only - see Ultron's pihole_update_gravity to actually
+  refresh it.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading Pi-hole gravity state on {host}"
+
+  - name: gravity_age
+    action: ssh_command
+    command: >-
+      stat -c 'last rebuilt: %y' /etc/pihole/gravity.db 2>/dev/null
+      || echo 'gravity.db not found at /etc/pihole/gravity.db'
+    timeout_seconds: 15
+
+  - name: domain_count
+    action: ssh_command
+    command: >-
+      (command -v sqlite3 >/dev/null 2>&1 &&
+       sqlite3 /etc/pihole/gravity.db 'select count(*) from gravity;' 2>/dev/null)
+      || echo 'sqlite3 not installed - cannot count domains'
+    timeout_seconds: 30
+
+  - name: source_count
+    action: ssh_command
+    command: >-
+      (command -v sqlite3 >/dev/null 2>&1 &&
+       sqlite3 /etc/pihole/gravity.db 'select count(*) from adlist where enabled=1;' 2>/dev/null)
+      || echo 'unknown'
+    timeout_seconds: 20
+
+  - name: log_result
+    action: log
+    message: "Pi-hole gravity report finished for {host}"

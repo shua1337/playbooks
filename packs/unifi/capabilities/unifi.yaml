@@ -1,0 +1,18 @@
+# Recognizing a UniFi Network Application host.
+#
+# The unit only, and this is the pack where the dropped port rule
+# mattered most. An earlier draft granted `jenkins` on 8080/tcp - which
+# is exactly the port the UniFi Network Application listens on for
+# device inform, so a UniFi controller would have been handed a
+# `jenkins` token and offered Jenkins playbooks. 8443 is less obviously
+# wrong but equally redundant: once unifi.service matches, the port adds
+# nothing, and because a rule matches a single observation it would be
+# an independent grant rather than a corroborating one.
+
+capabilities:
+
+  - id: unifi_controller_unit
+    match:
+      kind: systemd_service
+      identifier_pattern: "^unifi"
+    grants: [unifi]

@@ -1,0 +1,40 @@
+# Cluster and quorum state.
+#
+# `pvecm status` exits non-zero on a single-node install - which is the
+# common home-lab case, not an error - so it is wrapped. Ultron fails a
+# step on exit code alone, so an unwrapped call would make this playbook
+# report failed on exactly the hosts it is most often run against.
+name: proxmox_cluster_status
+category: diagnostic
+tier: 0
+tags: [proxmox, cluster]
+trigger: manual_only
+requires: [proxmox]
+description: >-
+  Reports Proxmox cluster membership and quorum, the local node's
+  service state, and version. Read-only. Reports cleanly on a
+  single-node install, where there is no cluster to report.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading Proxmox cluster state on {host}"
+
+  - name: cluster_status
+    action: ssh_command
+    command: "pvecm status 2>/dev/null || echo 'no cluster configured (single-node install)'"
+    timeout_seconds: 30
+
+  - name: node_services
+    action: ssh_command
+    command: "systemctl is-active pvedaemon pveproxy pvestatd pve-cluster 2>&1 | paste -sd' ' - || true"
+    timeout_seconds: 20
+
+  - name: version
+    action: ssh_command
+    command: "pveversion 2>/dev/null || true"
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "Proxmox cluster status finished for {host}"

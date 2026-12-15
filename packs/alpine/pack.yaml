@@ -1,0 +1,29 @@
+# Alpine Linux OS maintenance.
+#
+# Every playbook here declares `requires: []` - empty, not omitted, so the
+# choice reads as deliberate. No distribution token can be granted from what
+# Ultron's host survey collects: it probes listening TCP ports, *running*
+# systemd units, and `docker ps`, and "which package manager does this host
+# use" is host identity rather than a running process. An earlier attempt keyed
+# apt/dnf/pacman on apt-daily.service, dnf-makecache.service and
+# paccache.service; all three are Type=oneshot, whose SubState never reaches
+# `running`, so the tokens could never fire. Until a distribution probe exists
+# these playbooks are offered on every host - the same status quo as Ultron's
+# own eight provision_* playbooks.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: alpine
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only update and reboot reporting for Alpine Linux, plus a reversible
+  package-cache reclaim. Offered on every host until Ultron can detect a
+  host's distribution; the three playbooks no-op harmlessly elsewhere
+  because apk will simply not be present.
+author: shua1337
+files:
+  playbooks/alpine_package_cache_clean.yaml: ae28fc45660cd88e8cfebcb9c811994359ae8f1d8d9992428e0dac540afbd041
+  playbooks/alpine_reboot_required.yaml: ed7fb5f92e2968e4229421a1a15cb9a74d364b03374e3c643f9a6925a3c4a4e4
+  playbooks/alpine_updates_available.yaml: 1394cf38fe0743819024fe9091df6116e2dfde4d767194360fa47153f112f3da

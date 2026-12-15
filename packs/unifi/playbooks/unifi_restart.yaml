@@ -1,0 +1,50 @@
+# Restart the controller. Tier 1: reversible, in that the service
+# returns in the configuration it had, nothing is deleted and nothing is
+# reconfigured. Not tier 0, because adopted devices drop their
+# management connection while it restarts - they keep forwarding traffic,
+# but they are unmanaged for a minute or two, and the controller is slow
+# to come back because the embedded database has to start first.
+name: unifi_restart
+category: maintenance
+tier: 1
+tags: [unifi, network]
+trigger: manual_only
+requires: [unifi]
+description: >-
+  Restarts the UniFi Network Application and waits for the management
+  port to accept connections again. Adopted devices keep forwarding
+  traffic throughout but are briefly unmanaged. Changes no
+  configuration.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Restarting UniFi controller on {host} - devices briefly unmanaged"
+
+  - name: state_before
+    action: ssh_command
+    command: "systemctl is-active unifi 2>&1 || true"
+    timeout_seconds: 15
+
+  - name: restart
+    action: ssh_command
+    command: "systemctl restart unifi"
+    timeout_seconds: 120
+
+  - name: settle
+    action: wait
+    seconds: 45
+
+  - name: state_after
+    action: ssh_command
+    command: "systemctl is-active unifi 2>&1 || true"
+    timeout_seconds: 15
+
+  - name: management_port
+    action: check_port
+    port: 8443
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "UniFi controller restart finished for {host}"

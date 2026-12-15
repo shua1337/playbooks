@@ -1,0 +1,29 @@
+# Arch Linux OS maintenance.
+#
+# Every playbook here declares `requires: []` - empty, not omitted, so the
+# choice reads as deliberate. No distribution token can be granted from what
+# Ultron's host survey collects: it probes listening TCP ports, *running*
+# systemd units, and `docker ps`, and "which package manager does this host
+# use" is host identity rather than a running process. An earlier attempt keyed
+# apt/dnf/pacman on apt-daily.service, dnf-makecache.service and
+# paccache.service; all three are Type=oneshot, whose SubState never reaches
+# `running`, so the tokens could never fire. Until a distribution probe exists
+# these playbooks are offered on every host - the same status quo as Ultron's
+# own eight provision_* playbooks.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: arch
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only update and reboot reporting for Arch Linux, plus a reversible
+  package-cache reclaim. Offered on every host until Ultron can detect a
+  host's distribution; the three playbooks no-op harmlessly elsewhere
+  because pacman will simply not be present.
+author: shua1337
+files:
+  playbooks/arch_package_cache_clean.yaml: c3b65cb3e7427b209aad0f2547a6cc37bf9530ebf457f244a77b2f7b081395fd
+  playbooks/arch_reboot_required.yaml: 49b875182f2bc8aca9d51daed1dba9d699904389bf6eed873da26b99a0a6a5c5
+  playbooks/arch_updates_available.yaml: 70db51e70bb464cf579d28b88c37db244158d6755108c4ba970d655021406f80

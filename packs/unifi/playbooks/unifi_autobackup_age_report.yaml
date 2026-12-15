@@ -1,0 +1,47 @@
+# Is the controller backing itself up.
+#
+# UniFi's autobackup is on by default and silently stops when its
+# directory fills or a permission changes - the setting still says
+# enabled, the schedule still exists, and no backup has been written in
+# months. The only honest check is the age of the newest file on disk.
+name: unifi_autobackup_age_report
+category: diagnostic
+tier: 0
+tags: [unifi, backup]
+trigger: manual_only
+requires: [unifi]
+description: >-
+  Reports the newest UniFi autobackup file, how many are retained, and
+  what the directory is consuming. Read-only - triggers no backup.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading UniFi autobackup state on {host}"
+
+  - name: newest_backups
+    action: ssh_command
+    command: >-
+      find /usr/lib/unifi/data/backup/autobackup /var/lib/unifi/backup/autobackup
+      -maxdepth 1 -name '*.unf' -printf '%TY-%Tm-%Td %TH:%TM  %f\n' 2>/dev/null
+      | sort | tail -10 || echo 'no autobackup directory found - autobackup may never have run'
+    timeout_seconds: 30
+
+  - name: retained_count
+    action: ssh_command
+    command: >-
+      find /usr/lib/unifi/data/backup/autobackup /var/lib/unifi/backup/autobackup
+      -maxdepth 1 -name '*.unf' 2>/dev/null | wc -l || echo 0
+    timeout_seconds: 20
+
+  - name: backup_dir_size
+    action: ssh_command
+    command: >-
+      du -sh /usr/lib/unifi/data/backup 2>/dev/null
+      || du -sh /var/lib/unifi/backup 2>/dev/null
+      || echo 'backup directory not found'
+    timeout_seconds: 30
+
+  - name: log_result
+    action: log
+    message: "UniFi autobackup report finished for {host}"

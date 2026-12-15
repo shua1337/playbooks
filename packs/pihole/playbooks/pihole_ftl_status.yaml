@@ -1,0 +1,42 @@
+# Is the resolver actually resolving.
+#
+# check_port rather than health_check: health_check resolves a
+# *registered service* through monitoring._check_service, so a
+# host-targeted run passes a label, gets status "unknown", and because
+# health_check propagates failure the whole playbook would report failed
+# on a perfectly healthy Pi-hole.
+name: pihole_ftl_status
+category: diagnostic
+tier: 0
+tags: [pihole, dns]
+trigger: manual_only
+requires: [pihole]
+description: >-
+  Reports whether pihole-FTL is active, listening on 53, and answering a
+  query - the three different ways "DNS is down" presents. Read-only.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Checking Pi-hole resolver state on {host}"
+
+  - name: unit_state
+    action: ssh_command
+    command: "systemctl is-active pihole-FTL 2>&1; systemctl show pihole-FTL -p ActiveEnterTimestamp --value 2>/dev/null || true"
+    timeout_seconds: 20
+
+  - name: dns_port
+    action: check_port
+    port: 53
+    timeout_seconds: 10
+
+  - name: resolves
+    action: ssh_command
+    command: >-
+      (command -v dig >/dev/null 2>&1 && dig +short +time=3 +tries=1 @127.0.0.1 pi.hole || echo 'dig not installed')
+      2>/dev/null || echo 'query failed - resolver may be down'
+    timeout_seconds: 20
+
+  - name: log_result
+    action: log
+    message: "Pi-hole resolver check finished for {host}"

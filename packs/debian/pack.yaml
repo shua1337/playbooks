@@ -1,0 +1,29 @@
+# Debian OS maintenance.
+#
+# Every playbook here declares `requires: []` - empty, not omitted, so the
+# choice reads as deliberate. No distribution token can be granted from what
+# Ultron's host survey collects: it probes listening TCP ports, *running*
+# systemd units, and `docker ps`, and "which package manager does this host
+# use" is host identity rather than a running process. An earlier attempt keyed
+# apt/dnf/pacman on apt-daily.service, dnf-makecache.service and
+# paccache.service; all three are Type=oneshot, whose SubState never reaches
+# `running`, so the tokens could never fire. Until a distribution probe exists
+# these playbooks are offered on every host - the same status quo as Ultron's
+# own eight provision_* playbooks.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: debian
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only update and reboot reporting for Debian, plus a reversible
+  package-cache reclaim. Offered on every host until Ultron can detect a
+  host's distribution; the three playbooks no-op harmlessly elsewhere
+  because apt will simply not be present.
+author: shua1337
+files:
+  playbooks/debian_package_cache_clean.yaml: 68227bdcc8d76c6551d1fc9074f575931288ca6e7d9aee8b6bedf1696841c667
+  playbooks/debian_reboot_required.yaml: ef5126eb897c578c522dcb6effb66a2a8329905028c06350ef623533459045c3
+  playbooks/debian_updates_available.yaml: de0db0fb2110ae7b389e733f7ac80edd63fdfa74ecec85fb67051964eff5e7ec

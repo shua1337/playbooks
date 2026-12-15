@@ -1,0 +1,47 @@
+# Containers whose own HEALTHCHECK is failing, plus anything that has
+# exited unexpectedly. This is the closest Docker gets to "tell me what
+# is broken" without Ultron having the service registered.
+#
+# Note `--filter health=unhealthy` only sees containers that actually
+# declare a HEALTHCHECK; an image without one is never "unhealthy", only
+# running or exited. Both are reported for that reason.
+name: docker_unhealthy_containers
+category: diagnostic
+tier: 0
+tags: [docker, health]
+trigger: manual_only
+requires: [docker]
+description: >-
+  Lists containers reporting unhealthy, containers that exited non-zero,
+  and the last log lines from each - enough to tell whether something
+  needs attention before anything is restarted. Read-only.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Checking container health on {host}"
+
+  - name: unhealthy
+    action: ssh_command
+    command: >-
+      docker ps --filter health=unhealthy
+      --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null || echo 'docker unavailable'
+    timeout_seconds: 20
+
+  - name: exited_nonzero
+    action: ssh_command
+    command: >-
+      docker ps -a --filter status=exited
+      --format '{{.Names}}|{{.Status}}' 2>/dev/null | grep -v 'Exited (0)' || echo 'none exited non-zero'
+    timeout_seconds: 20
+
+  - name: unhealthy_logs
+    action: ssh_command
+    command: >-
+      for c in $(docker ps --filter health=unhealthy --format '{{.Names}}' 2>/dev/null);
+      do echo "--- $c ---"; docker logs --tail 15 "$c" 2>&1 | tail -15; done || true
+    timeout_seconds: 45
+
+  - name: log_result
+    action: log
+    message: "Container health check finished for {host}"

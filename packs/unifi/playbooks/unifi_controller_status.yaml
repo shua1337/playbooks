@@ -1,0 +1,52 @@
+# Is the controller up and reachable.
+#
+# check_port rather than health_check - health_check only resolves a
+# registered service via monitoring._check_service, so against a bare
+# host it returns "unknown", and because it propagates failure the whole
+# playbook would report failed on a healthy controller.
+#
+# The embedded MongoDB is reported too: a UniFi controller that has
+# filled its disk stops accepting device check-ins while the unit still
+# shows active, which is the failure that looks like nothing is wrong.
+name: unifi_controller_status
+category: diagnostic
+tier: 0
+tags: [unifi, network]
+trigger: manual_only
+requires: [unifi]
+description: >-
+  Reports UniFi controller service state, whether the management port is
+  accepting connections, JVM uptime, and the embedded database's disk
+  footprint. Read-only.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Checking UniFi controller state on {host}"
+
+  - name: unit_state
+    action: ssh_command
+    command: "systemctl is-active unifi 2>&1; systemctl show unifi -p ActiveEnterTimestamp --value 2>/dev/null || true"
+    timeout_seconds: 20
+
+  - name: management_port
+    action: check_port
+    port: 8443
+    timeout_seconds: 10
+
+  - name: db_footprint
+    action: ssh_command
+    command: >-
+      du -sh /usr/lib/unifi/data/db 2>/dev/null
+      || du -sh /var/lib/unifi/db 2>/dev/null
+      || echo 'embedded database directory not found in either standard location'
+    timeout_seconds: 30
+
+  - name: disk
+    action: ssh_command
+    command: "df -h /usr/lib/unifi /var/lib/unifi 2>/dev/null | sort -u || df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "UniFi controller check finished for {host}"

@@ -1,0 +1,29 @@
+# Ubuntu OS maintenance.
+#
+# Every playbook here declares `requires: []` - empty, not omitted, so the
+# choice reads as deliberate. No distribution token can be granted from what
+# Ultron's host survey collects: it probes listening TCP ports, *running*
+# systemd units, and `docker ps`, and "which package manager does this host
+# use" is host identity rather than a running process. An earlier attempt keyed
+# apt/dnf/pacman on apt-daily.service, dnf-makecache.service and
+# paccache.service; all three are Type=oneshot, whose SubState never reaches
+# `running`, so the tokens could never fire. Until a distribution probe exists
+# these playbooks are offered on every host - the same status quo as Ultron's
+# own eight provision_* playbooks.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: ubuntu
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only update and reboot reporting for Ubuntu, plus a reversible
+  package-cache reclaim. Offered on every host until Ultron can detect a
+  host's distribution; the three playbooks no-op harmlessly elsewhere
+  because apt will simply not be present.
+author: shua1337
+files:
+  playbooks/ubuntu_package_cache_clean.yaml: 02026d513d7e2d7c6430f46774b5db7249562f04a9c583a62e67c4ebae40ef8c
+  playbooks/ubuntu_reboot_required.yaml: 3322531a3f735d77bdcba094c16821b1d17e8606c7fbfef0d59741a8eaa8ce7f
+  playbooks/ubuntu_updates_available.yaml: 16ddddc08732290bc6ccfdcb1f1e3832a8cbad9f7fcb9ff2dae6feff448fa178

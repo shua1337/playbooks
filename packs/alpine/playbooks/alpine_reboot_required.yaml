@@ -1,0 +1,32 @@
+# Whether a reboot is pending on Alpine Linux. Read-only.
+#
+# The command is wrapped so its exit code reports only whether the check
+# *ran*. Ultron fails a step on exit code alone and has no assertion
+# layer, so the natural forms here invert: `test -f
+# /var/run/reboot-required` exits 1 when no reboot is needed, and `dnf
+# needs-restarting -r` exits 1 when a reboot IS needed - unwrapped, the
+# playbook would report failed exactly when the answer is yes.
+name: alpine_reboot_required
+category: diagnostic
+tier: 0
+tags: [alpine, reboot]
+trigger: manual_only
+requires: []
+description: >-
+  Reports whether Alpine Linux considers a reboot pending, and why. Reads
+  state only; never reboots anything.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Checking reboot-pending state on {host}"
+
+  - name: reboot_state
+    action: ssh_command
+    command: >-
+      running=$(uname -r); installed=$(apk info -vv 2>/dev/null | grep -E '^linux-(lts|virt|edge)' | head -1 || echo unknown); echo "running kernel  : $running"; echo "installed kernel: $installed"; echo "note: Alpine has no reboot-required marker; compare the two by hand"
+    timeout_seconds: 20
+
+  - name: log_result
+    action: log
+    message: "Reboot-pending check finished for {host}"

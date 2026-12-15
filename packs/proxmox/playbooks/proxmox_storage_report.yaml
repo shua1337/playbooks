@@ -1,0 +1,38 @@
+# Per-store capacity. The question this answers is "which store is about
+# to fill up and take guests down with it", which `df` alone cannot -
+# Proxmox stores can be LVM-thin, ZFS, NFS or directory, and only pvesm
+# reports them uniformly.
+name: proxmox_storage_report
+category: diagnostic
+tier: 0
+tags: [proxmox, storage]
+trigger: manual_only
+requires: [proxmox]
+description: >-
+  Reports every configured Proxmox storage, its type, whether it is
+  active, and how full it is - plus ZFS pool health where ZFS is in use.
+  Read-only.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading Proxmox storage state on {host}"
+
+  - name: storage_status
+    action: ssh_command
+    command: "pvesm status 2>/dev/null || echo 'pvesm unavailable'"
+    timeout_seconds: 30
+
+  - name: zfs_health
+    action: ssh_command
+    command: "command -v zpool >/dev/null 2>&1 && zpool list -o name,size,alloc,free,cap,health 2>/dev/null || echo 'no ZFS on this node'"
+    timeout_seconds: 20
+
+  - name: root_disk
+    action: ssh_command
+    command: "df -h / /var/lib/vz 2>/dev/null | sort -u || true"
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "Proxmox storage report finished for {host}"

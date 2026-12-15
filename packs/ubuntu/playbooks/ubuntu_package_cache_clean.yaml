@@ -1,0 +1,39 @@
+# Reclaim apt's download cache on Ubuntu. Tier 1: reversible, because
+# everything removed is a package archive the host can fetch again. It
+# deletes no installed package, no configuration and no data - which is
+# what separates it from Ultron's stock docker_cleanup (tier 2), whose
+# image deletion is not recoverable without a pull.
+name: ubuntu_package_cache_clean
+category: maintenance
+tier: 1
+tags: [ubuntu, disk]
+trigger: manual_only
+requires: []
+description: >-
+  Frees disk space by clearing apt's cached package downloads on a
+  Ubuntu host. Reversible - the archives are re-downloadable. Removes
+  nothing that is installed.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Clearing apt package cache on {host}"
+
+  - name: disk_before
+    action: ssh_command
+    command: "df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: clear_cache
+    action: ssh_command
+    command: "apt-get clean && echo 'apt cache cleared'"
+    timeout_seconds: 120
+
+  - name: disk_after
+    action: ssh_command
+    command: "df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "apt cache clear finished for {host}"

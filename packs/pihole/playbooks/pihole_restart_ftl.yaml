@@ -1,0 +1,52 @@
+# Restart the resolver. Tier 1: reversible, in that the service comes
+# back in the same configuration it had - nothing is deleted and nothing
+# is reconfigured. It is not tier 0, because restarting pihole-FTL means
+# a brief DNS outage for everything on the network that points at it,
+# and on a home lab that is usually everything.
+#
+# Deliberately reports the port state after restarting rather than
+# assuming success: systemctl returning 0 means the unit was asked to
+# start, not that it is answering queries.
+name: pihole_restart_ftl
+category: maintenance
+tier: 1
+tags: [pihole, dns]
+trigger: manual_only
+requires: [pihole]
+description: >-
+  Restarts pihole-FTL and confirms it comes back listening on 53. Causes
+  a brief DNS outage for every client pointed at this host. Changes no
+  configuration.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Restarting pihole-FTL on {host} - brief DNS outage expected"
+
+  - name: state_before
+    action: ssh_command
+    command: "systemctl is-active pihole-FTL 2>&1 || true"
+    timeout_seconds: 15
+
+  - name: restart
+    action: ssh_command
+    command: "systemctl restart pihole-FTL"
+    timeout_seconds: 60
+
+  - name: settle
+    action: wait
+    seconds: 5
+
+  - name: state_after
+    action: ssh_command
+    command: "systemctl is-active pihole-FTL 2>&1 || true"
+    timeout_seconds: 15
+
+  - name: dns_port
+    action: check_port
+    port: 53
+    timeout_seconds: 10
+
+  - name: log_result
+    action: log
+    message: "pihole-FTL restart finished for {host}"

@@ -1,0 +1,24 @@
+# Recognizing a Proxmox VE node.
+#
+# Keyed on the unit name only. A port rule was considered and dropped:
+# a capability rule matches exactly one observation - _rule_matches ANDs
+# across the keys of a *single* inventory item - so pairing a unit with
+# a port does not mean "both", it means the port alone also grants the
+# token. 8006 is distinctive enough that it would have been harmless
+# here, but it is redundant once the unit matches, and the same draft
+# paired pihole with 53/tcp, which fires on every host running
+# systemd-resolved. One rule, one signal.
+#
+# `pve` as a substring deliberately matches the whole family -
+# pvedaemon, pve-cluster, pvestatd, pveproxy, pve-firewall. Any of them
+# running means this is a Proxmox node, and matching the family rather
+# than one member survives a release that renames or splits a unit.
+# identifier_pattern is re.search with re.IGNORECASE.
+
+capabilities:
+
+  - id: proxmox_ve_unit
+    match:
+      kind: systemd_service
+      identifier_pattern: "^pve"
+    grants: [proxmox]

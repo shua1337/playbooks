@@ -1,0 +1,39 @@
+# Reclaim zypper's download cache on openSUSE. Tier 1: reversible, because
+# everything removed is a package archive the host can fetch again. It
+# deletes no installed package, no configuration and no data - which is
+# what separates it from Ultron's stock docker_cleanup (tier 2), whose
+# image deletion is not recoverable without a pull.
+name: opensuse_package_cache_clean
+category: maintenance
+tier: 1
+tags: [opensuse, disk]
+trigger: manual_only
+requires: []
+description: >-
+  Frees disk space by clearing zypper's cached package downloads on a
+  openSUSE host. Reversible - the archives are re-downloadable. Removes
+  nothing that is installed.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Clearing zypper package cache on {host}"
+
+  - name: disk_before
+    action: ssh_command
+    command: "df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: clear_cache
+    action: ssh_command
+    command: "zypper clean --all >/dev/null 2>&1 && echo 'zypper cache cleared' || true"
+    timeout_seconds: 120
+
+  - name: disk_after
+    action: ssh_command
+    command: "df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: log_result
+    action: log
+    message: "zypper cache clear finished for {host}"

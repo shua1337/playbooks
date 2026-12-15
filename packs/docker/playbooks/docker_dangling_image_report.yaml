@@ -1,0 +1,40 @@
+# Dangling images - layers no tagged image references any more, usually
+# left behind by rebuilds. Reports them and what they cost; removing them
+# is deliberately not this playbook's job.
+name: docker_dangling_image_report
+category: diagnostic
+tier: 0
+tags: [docker, images]
+trigger: manual_only
+requires: [docker]
+description: >-
+  Lists dangling (untagged, unreferenced) images and the space they
+  occupy. Read-only - see Ultron's own docker_cleanup if you want them
+  removed, which is tier 2 because image deletion is not reversible
+  without a pull.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Listing dangling Docker images on {host}"
+
+  - name: dangling_count
+    action: ssh_command
+    command: "docker images -f dangling=true -q 2>/dev/null | wc -l || echo 'docker unavailable'"
+    timeout_seconds: 20
+
+  - name: dangling_detail
+    action: ssh_command
+    command: >-
+      docker images -f dangling=true
+      --format 'table {{.ID}}\t{{.Size}}\t{{.CreatedSince}}' 2>/dev/null | head -30 || true
+    timeout_seconds: 30
+
+  - name: reclaimable
+    action: ssh_command
+    command: "docker system df --format 'table {{.Type}}\t{{.Reclaimable}}' 2>/dev/null || true"
+    timeout_seconds: 20
+
+  - name: log_result
+    action: log
+    message: "Dangling-image report finished for {host}"

@@ -1,0 +1,37 @@
+# What Docker is actually consuming, broken down by images, containers,
+# local volumes and build cache - the "why is this disk full" question
+# answered before anything is deleted.
+name: docker_disk_usage_report
+category: diagnostic
+tier: 0
+tags: [docker, disk]
+trigger: manual_only
+requires: [docker]
+description: >-
+  Reports Docker's disk consumption per category and how much of it is
+  reclaimable, plus the host's overall root-filesystem usage for
+  context. Entirely read-only.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading Docker disk usage on {host}"
+
+  - name: host_disk
+    action: ssh_command
+    command: "df -h / | tail -1"
+    timeout_seconds: 15
+
+  - name: docker_df
+    action: ssh_command
+    command: "docker system df 2>/dev/null || echo 'docker system df unavailable - is the daemon reachable for this user?'"
+    timeout_seconds: 30
+
+  - name: docker_df_verbose
+    action: ssh_command
+    command: "docker system df -v 2>/dev/null | head -40 || true"
+    timeout_seconds: 30
+
+  - name: log_result
+    action: log
+    message: "Docker disk-usage report finished for {host}"

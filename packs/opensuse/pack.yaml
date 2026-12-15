@@ -1,0 +1,29 @@
+# openSUSE OS maintenance.
+#
+# Every playbook here declares `requires: []` - empty, not omitted, so the
+# choice reads as deliberate. No distribution token can be granted from what
+# Ultron's host survey collects: it probes listening TCP ports, *running*
+# systemd units, and `docker ps`, and "which package manager does this host
+# use" is host identity rather than a running process. An earlier attempt keyed
+# apt/dnf/pacman on apt-daily.service, dnf-makecache.service and
+# paccache.service; all three are Type=oneshot, whose SubState never reaches
+# `running`, so the tokens could never fire. Until a distribution probe exists
+# these playbooks are offered on every host - the same status quo as Ultron's
+# own eight provision_* playbooks.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: opensuse
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only update and reboot reporting for openSUSE, plus a reversible
+  package-cache reclaim. Offered on every host until Ultron can detect a
+  host's distribution; the three playbooks no-op harmlessly elsewhere
+  because zypper will simply not be present.
+author: shua1337
+files:
+  playbooks/opensuse_package_cache_clean.yaml: b3215be683a48649955a413231efb0d40ea79404a4feee598c42d7d7739420c9
+  playbooks/opensuse_reboot_required.yaml: 8fc339c99f465479b9b4f86571c836eeb11f984446650f5343793c1c50ca486d
+  playbooks/opensuse_updates_available.yaml: 280747a43d1b478287dcf6b715974cc429ad616e424fe08bfd865b999d2548a3

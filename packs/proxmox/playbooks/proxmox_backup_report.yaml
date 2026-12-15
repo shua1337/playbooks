@@ -1,0 +1,42 @@
+# Most recent backup per guest. A backup job that has been silently
+# failing for weeks looks identical to one that has never run, and
+# neither shows up anywhere until it is needed - so this reads the task
+# log rather than trusting that a schedule exists.
+name: proxmox_backup_report
+category: diagnostic
+tier: 0
+tags: [proxmox, backup]
+trigger: manual_only
+requires: [proxmox]
+description: >-
+  Reports the most recent vzdump result per guest, any configured backup
+  schedules, and recent backup task outcomes from the Proxmox task log.
+  Read-only - starts no backup.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading Proxmox backup state on {host}"
+
+  - name: backup_jobs
+    action: ssh_command
+    command: "cat /etc/pve/jobs.cfg 2>/dev/null || cat /etc/vzdump.conf 2>/dev/null || echo 'no backup jobs configured'"
+    timeout_seconds: 20
+
+  - name: recent_backup_tasks
+    action: ssh_command
+    command: >-
+      grep -h vzdump /var/log/pve/tasks/index 2>/dev/null | tail -20
+      || echo 'no vzdump entries in the task index'
+    timeout_seconds: 20
+
+  - name: newest_archives
+    action: ssh_command
+    command: >-
+      find /var/lib/vz/dump -maxdepth 1 -name 'vzdump-*' -printf '%TY-%Tm-%Td %TH:%TM  %f\n' 2>/dev/null
+      | sort | tail -15 || echo 'no archives under /var/lib/vz/dump'
+    timeout_seconds: 30
+
+  - name: log_result
+    action: log
+    message: "Proxmox backup report finished for {host}"

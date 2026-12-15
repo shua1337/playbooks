@@ -1,0 +1,30 @@
+# Pi-hole reporting and recovery.
+#
+# Ships its own capability rule, so `requires: [pihole]` resolves only after
+# Ultron restarts following the first install; the same rule also lands on
+# Ultron's stock shelf, which is what makes it work immediately on a current
+# version.
+#
+# Nothing here calls Pi-hole's HTTP API. Pi-hole v6 retired `pihole -c -j` and
+# moved statistics behind an authenticated REST API, and no secret can reach an
+# ssh_command - _template_shell substitutes run context only, and
+# webhook_credential exists solely on webhook_trigger. A world-readable
+# repository cannot embed one either. So these read systemd state and the files
+# on disk, which works across v5 and v6 alike.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: pihole
+version: "0.1.0"
+protocol: 1
+description: >-
+  Pi-hole reporting plus a service restart: resolver state, how stale the
+  blocklist is, and a reversible restart of pihole-FTL. Two read-only
+  playbooks and one tier-1 restart.
+author: shua1337
+files:
+  capabilities/pihole.yaml: d244c276239ebed76e41991147c4740d6c40baf1b82709a6aaf263e36e013ac6
+  playbooks/pihole_ftl_status.yaml: 0e02837082c828249fb34dbcc8255fa0f1e279ebce70eb5878e233c5a23208d1
+  playbooks/pihole_gravity_age_report.yaml: 2f45928377c40ba7fece074bc869099239edcbfe6fc0453d87a3b5f8832a4a49
+  playbooks/pihole_restart_ftl.yaml: c0939a8f90fd7c37208861a362e3a764664da806f17ad0003fb2b92a391688de

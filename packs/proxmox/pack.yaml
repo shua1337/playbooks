@@ -1,0 +1,30 @@
+# Proxmox VE node reporting.
+#
+# Ships its own capability rule, so `requires: [proxmox]` does not resolve
+# until Ultron restarts after this pack is first installed - both the signature
+# and capability catalogs freeze their pack directories at construction. Until
+# that restart these playbooks are installed and runnable by hand but match no
+# host. The same rule is also on Ultron's stock shelf from v0.1.0 onward, which
+# is what makes the token work immediately on a current Ultron; the copy here
+# is what makes the pack portable to an older one.
+#
+# Everything is read-only. A Proxmox node is the densest single point of
+# failure in most home labs, and a first published cut is the wrong place to
+# ship anything that touches guests.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: proxmox
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only Proxmox VE reporting: cluster and quorum state, per-store
+  capacity, and the most recent backup result per guest. Touches no VM,
+  container or storage.
+author: shua1337
+files:
+  capabilities/proxmox.yaml: 3df711c8539f187617b7632be6af7913255a3f91919569f55cb306862f6b0e76
+  playbooks/proxmox_backup_report.yaml: 56f9fb9377fbb1c7e77f0f6c4a8c1a88a075e311f0b0492052463084ad667ee6
+  playbooks/proxmox_cluster_status.yaml: 708bc631dbdf19eb8ff30aca1e6e27cc64142e030478c847f3890d756fb6d161
+  playbooks/proxmox_storage_report.yaml: 52e58ab0ac6ec1244f93addd3a6490e86e59409cb0bfdfe8113512ff6c4d3144

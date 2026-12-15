@@ -1,0 +1,36 @@
+# Pending updates on openSUSE, read from the package manager's *existing*
+# metadata - this playbook never refreshes it. Refreshing (zypper update)
+# writes to package-manager state, which would make this tier 1 and put
+# it on a different footing entirely. The trade is that a host whose
+# metadata is weeks stale can honestly report "0 updates", so the cache's
+# own age is reported alongside the count and is the number to read
+# first.
+name: opensuse_updates_available
+category: diagnostic
+tier: 0
+tags: [opensuse, updates]
+trigger: manual_only
+requires: []
+description: >-
+  Counts and lists package updates zypper already knows about on a
+  openSUSE host, and reports how old that metadata is. Entirely
+  read-only - refreshes nothing, installs nothing.
+
+steps:
+  - name: log_start
+    action: log
+    message: "Reading pending zypper updates on {host}"
+
+  - name: metadata_age
+    action: ssh_command
+    command: "stat -c '%y' /var/cache/zypp 2>/dev/null || echo 'metadata path not present - count below may be meaningless'"
+    timeout_seconds: 15
+
+  - name: update_count
+    action: ssh_command
+    command: "zypper -q --no-refresh list-updates 2>/dev/null | grep -c '^v ' || true"
+    timeout_seconds: 60
+
+  - name: log_result
+    action: log
+    message: "Pending-update check finished for {host}"

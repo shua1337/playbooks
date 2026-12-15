@@ -1,0 +1,30 @@
+# Docker host reporting.
+#
+# The only pack here whose capability token already exists on Ultron's stock
+# capabilities/ shelf, so its `requires: [docker]` resolves the moment the pack
+# is installed - no restart needed, unlike the packs that bring their own rule.
+# One caveat: the token is granted by the `docker_any_container` rule and the
+# probe behind it is `docker ps`, so a host with Docker installed and *nothing
+# running* carries no token and sees none of these.
+#
+# Deliberately three reports and no pruner. An earlier draft shipped a
+# dangling-image pruner at tier 1; deleting image layers is not reversible,
+# which makes tier 1 wrong, and tier 2 would have been the only destructive
+# playbook in a first published cut. Ultron's own docker_cleanup already covers
+# that ground at tier 2 for anyone who wants it.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: docker
+version: "0.1.0"
+protocol: 1
+description: >-
+  Read-only Docker host reporting: reclaimable space, dangling images, and
+  containers whose own health check is failing. Nothing here removes or
+  restarts anything.
+author: shua1337
+files:
+  playbooks/docker_dangling_image_report.yaml: 9f4d8fe52279c786bebd3fad6aeb42fc291d6af96e4f51f8201960186669eaad
+  playbooks/docker_disk_usage_report.yaml: ca83308c6c1a6be8e5e228b2c05cec50cb3ce57bc63815047440cd38a730dd34
+  playbooks/docker_unhealthy_containers.yaml: c9a719437e236fc6cbab415770fafbbfac1a9d29bfa7e5400311a39b2e95ac6e

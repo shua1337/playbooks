@@ -1,0 +1,28 @@
+# UniFi Network Application reporting and recovery.
+#
+# Ships its own capability rule, so `requires: [unifi]` resolves only after a
+# restart following first install; the same rule is also on Ultron's stock
+# shelf from v0.1.0.
+#
+# Everything reads the host, not the controller's API. The UniFi API needs a
+# credential, and a world-readable repository cannot carry one - so service
+# state, the embedded Mongo's disk footprint and the autobackup directory are
+# what these look at. That is enough to answer the two questions that actually
+# matter: is it up, and is it backing itself up.
+#
+# NOTE: `pack hash` rewrites this file through yaml.safe_dump and will strip
+# these comments. Re-add them, or hash before documenting. pack.yaml is not in
+# its own `files` mapping, so editing it after hashing breaks nothing.
+name: unifi
+version: "0.1.0"
+protocol: 1
+description: >-
+  UniFi Network Application reporting plus a service restart: controller
+  state and reachability, autobackup freshness, and a reversible restart.
+  Two read-only playbooks and one tier-1 restart.
+author: shua1337
+files:
+  capabilities/unifi.yaml: 7113013e8bb84cf87b3733f17ee85c61a2db1aaa804970ce43b083ea6a43ee9b
+  playbooks/unifi_autobackup_age_report.yaml: 01ed7893de14f93a8da8222620137530f72ff5b5ce4d220032748bedee9a1f52
+  playbooks/unifi_controller_status.yaml: a67b5688536503a7607af1b7208b4a7c5980593df4154ec697ad7f9f728f6984
+  playbooks/unifi_restart.yaml: 0a0594e2f5eaf5cfed389545169fb93502195f66af689c78f00de3092d17d9a1

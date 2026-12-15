@@ -1,0 +1,23 @@
+# Recognizing a Pi-hole host.
+#
+# The unit only. An earlier draft also granted this token on 53/tcp,
+# which would have been a bug rather than belt-and-braces: a capability
+# rule matches exactly one observation, so the port would have been an
+# *independent* grant, and 127.0.0.53:53 is a listening TCP socket on
+# essentially every modern Debian, Ubuntu and Fedora host thanks to
+# systemd-resolved. That single rule would have granted `pihole` on the
+# whole lab and put pihole_restart_ftl on every machine in it. A token
+# granted everywhere is the mirror image of one granted nowhere.
+#
+# pihole-FTL is the right signal: it is the resolver itself, Type=simple
+# and genuinely running, so it appears in the survey's
+# `systemctl --state=running` probe. The web UI is optional and the
+# `pihole` CLI is not a service, so neither can be relied on.
+
+capabilities:
+
+  - id: pihole_ftl_unit
+    match:
+      kind: systemd_service
+      identifier_pattern: "pihole-ftl"
+    grants: [pihole]
